@@ -56,6 +56,10 @@ ok(/Record/.test(Sports.whereToWatch(g).short) && /Prime/.test(Sports.whereToWat
 var ucl = Sports.parseEvent(ev('2026-11-04T20:00Z', 'pre', t('1', 'Real Madrid', 'RMA'), t('2', 'Liverpool', 'LIV'), '0', '0'), 'uefa.champions');
 ok(/HBO Max/.test(Sports.whereToWatch(ucl).short) && Sports.whereToWatch(ucl).lines.length >= 3, 'Champions: HBO Max, TNT e SBT');
 (function () {
+  // ESPN Brasil também transmite no YouTube (ex.: Premier League com imagens)
+  ok(Sports.youtubeAll().some(function (y) { return y.label === 'ESPN Brasil' && y.cid === 'UCw5-xj3AKqEizC7MvHaIPqA' && /channel\/UCw5/.test(y.url); }), 'ESPN Brasil entra na varredura do YouTube');
+})();
+(function () {
   // lives de narração (ex.: TNT Sports narradores, sem o jogo) ficam fora; a transmissão normal do mesmo jogo é escolhida
   var g = { home: { name: 'Flamengo' }, away: { name: 'Palmeiras' } };
   var narr = '"videoId":"nnnnnnnnnnn","title":{"runs":[{"text":"NARRAÇÃO AO VIVO | FLAMENGO x PALMEIRAS | TNT Sports"}]},"ownerText":{"runs":[{"text":"TNT Sports BR"}]},"badges":[{"label":"AO VIVO"}]';

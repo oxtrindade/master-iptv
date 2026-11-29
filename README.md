@@ -504,3 +504,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.72.1
 - Tela do filme/série: removido o texto de diagnóstico do trailer que aparecia sobre o elenco. (O diagnóstico continua só em Configurações.)
+
+## 1.72.2
+- **ESPN Brasil no YouTube**: entra na varredura de transmissões (canal UCw5-xj3AKqEizC7MvHaIPqA) e vira opção "Onde assistir" nos jogos que passam na ESPN do provedor.

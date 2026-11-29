@@ -321,6 +321,8 @@
     { re: /Caz[eé]TV/, label: 'CazéTV', url: 'https://www.youtube.com/@CazeTV/live', streams: 'https://www.youtube.com/@CazeTV/streams', tries: ['https://www.youtube.com/@CazeTV/live'] },
     { re: /TNT Sports/, label: 'TNT Sports', url: 'https://www.youtube.com/@TNTSportsBR/live', streams: 'https://www.youtube.com/@TNTSportsBR/streams', tries: ['https://www.youtube.com/@TNTSportsBR/live'] },
     { re: /ge tv/i, label: 'ge tv', url: 'https://www.youtube.com/@getv/live', streams: 'https://www.youtube.com/@getv/streams', tries: ['https://www.youtube.com/@getv/live'] },
+    { re: /\bESPN\b/i, label: 'ESPN Brasil', url: 'https://www.youtube.com/channel/UCw5-xj3AKqEizC7MvHaIPqA/live', streams: 'https://www.youtube.com/channel/UCw5-xj3AKqEizC7MvHaIPqA/streams', cid: 'UCw5-xj3AKqEizC7MvHaIPqA',
+      tries: ['https://www.youtube.com/channel/UCw5-xj3AKqEizC7MvHaIPqA/live'] },
     { re: /SportyNet/, label: 'SportyNet', url: 'https://www.youtube.com/channel/UCMcc9elPZGpg6eU4i3YaCpA/live', streams: 'https://www.youtube.com/channel/UCMcc9elPZGpg6eU4i3YaCpA/streams', cid: 'UCMcc9elPZGpg6eU4i3YaCpA',
       tries: ['https://www.youtube.com/channel/UCMcc9elPZGpg6eU4i3YaCpA/live'] }
   ];
