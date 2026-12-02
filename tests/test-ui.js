@@ -669,7 +669,16 @@ Promise.all([listen(api), listen(px), startSync()]).then(function () {
       go('home');
       assert.ok($('.hubtab, .hubtile'));
       assert.ok(!$('.spchips'), 'saiu da tela de esportes');
-      go('settings');
+      return waitFor(function () { return /AO VIVO · SEU TIME/.test(($('.herotag') || {}).textContent || ''); }, 'banner com o jogo ao vivo do time seguido').then(function () {
+        assert.ok(/Palmeiras x Gr/.test($('.herotitle').textContent), 'título do jogo: ' + $('.herotitle').textContent);
+        assert.ok(/2 x 1/.test($('.herometa').textContent), 'placar no banner: ' + $('.herometa').textContent);
+        $('.herobtns [data-k="hero-play"]').click();
+        assert.ok($('.sports') && $('.spback, .spacc'), 'Assistir abre a tela do jogo');
+        step('banner: jogo ao vivo do time seguido');
+        go('home');
+        go('settings');
+      });
+    }).then(function () {
       return waitFor(function () { return $('.settings .sgroup'); }, 'config 7');
     }).then(function () {
       // perfis: criar, trocar, dados separados

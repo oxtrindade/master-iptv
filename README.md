@@ -507,3 +507,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.72.2
 - **ESPN Brasil no YouTube**: entra na varredura de transmissões (canal UCw5-xj3AKqEizC7MvHaIPqA) e vira opção "Onde assistir" nos jogos que passam na ESPN do provedor.
+
+## 1.73.0
+- **Banner da Início**: jogo ao vivo de time que você segue entra como destaque ("AO VIVO · SEU TIME", placar e minuto). O botão Assistir abre a tela do jogo (canais do provedor primeiro). Não toca trailer nesses destaques e some quando o jogo acaba. Não aparece no perfil infantil.

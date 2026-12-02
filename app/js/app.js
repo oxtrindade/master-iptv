@@ -3308,7 +3308,9 @@
       if (!slides.length) { return; }
       if (dir) { hero.classList.remove('slr', 'sll'); void hero.offsetWidth; hero.classList.add(dir > 0 ? 'slr' : 'sll'); }
       cur = (i + slides.length) % slides.length;
-      var sl = slides[cur], it = sl.it, key = it.type + ':' + it.id, inf = heroInfo[key] || {};
+      var sl = slides[cur];
+      if (sl.game) { showGame(sl); return; }
+      var it = sl.it, key = it.type + ':' + it.id, inf = heroInfo[key] || {};
       txt.classList.add('swap');
       setTimeout(function () {
         if (!hero.parentNode || token !== S.homeToken) { return; }
@@ -3328,12 +3330,51 @@
         txt.classList.remove('swap');
         if (focusK) { var fb = btns.querySelector('[data-k="' + focusK + '"]'); if (fb) { Nav.focus(fb); } }
         // 1º destaque: a seleção sai do menu e vai para o botão Assistir (só se o usuário ainda não mexeu no foco)
-        if (wantFocus) { wantFocus = false; var cf = Nav.current(); if (!cf || cf === S.homeFocus0 || (Date.now() - (S.homeAt || 0) < 20000 && ((S.headEl && S.headEl.contains(cf)) || (cf.closest && cf.closest('.hubtabs, .hub-tiles'))))) {   // (1.63.1: na TV os destaques chegam depois de 6 s; aceita o foco em qualquer item do menu superior)
-           var pb = btns.querySelector('[data-k="hero-play"]'); if (pb) { Nav.focus(pb); } } }
+        takeFocus();
         pvEnd(); pvSchedule();
         if (!heroInfo[key]) { loadInfo(sl, cur); }
       }, 220);
     }
+    function takeFocus() {
+      if (wantFocus) { wantFocus = false; var cf = Nav.current(); if (!cf || cf === S.homeFocus0 || (Date.now() - (S.homeAt || 0) < 20000 && ((S.headEl && S.headEl.contains(cf)) || (cf.closest && cf.closest('.hubtabs, .hub-tiles'))))) {   // (1.63.1: na TV os destaques chegam depois de 6 s; aceita o foco em qualquer item do menu superior)
+        var pb = btns.querySelector('[data-k="hero-play"]'); if (pb) { Nav.focus(pb); } } }
+    }
+    /* 1.73.0: jogo ao vivo de time seguido vira destaque do banner (sem trailer) */
+    function showGame(sl) {
+      var g = sl.game;
+      txt.classList.add('swap');
+      setTimeout(function () {
+        if (!hero.parentNode || token !== S.homeToken) { return; }
+        var sc = g.state === 'in' ? g.home.score + ' x ' + g.away.score : '';
+        tag.textContent = 'AO VIVO · SEU TIME';
+        title.textContent = g.home.name + ' x ' + g.away.name;
+        meta.textContent = metaLine([sc, Sports.statusText(g), g.leagueName]);
+        plot.textContent = '';
+        bg.style.backgroundImage = '';
+        hero.classList.remove('nobd');
+        poster.style.backgroundImage = '';
+        btns.innerHTML = '';
+        btns.appendChild(h('button', { cls: 'f btn primary', type: 'button', 'data-k': 'hero-play', on: { click: function () { spOpenGame(g); } } }, [icon('play', 22), 'Assistir']));
+        [].forEach.call(dots.children, function (d, n) { d.classList.toggle('on', n === cur); });
+        txt.classList.remove('swap');
+        takeFocus();
+        pvEnd();
+      }, 220);
+    }
+    S.heroGames = function (gl) {
+      if (token !== S.homeToken || !hero.parentNode) { return; }
+      var old = slides[cur], rest = slides.filter(function (x) { return !x.game; });
+      var gs = gl.map(function (g) { return { game: g, it: null, cont: null }; });
+      var same = gs.length === (slides.length - rest.length) && gs.every(function (x, n) { return slides[n].game && slides[n].game.id === x.game.id; });
+      slides = gs.concat(rest).slice(0, 10);
+      if (!slides.length) { return; }
+      if (hero.classList.contains('hidden')) { start(); return; }
+      rebuildDots();
+      if (same) { return; }
+      var f = Nav.current();
+      if (!(f && hero.contains(f))) { show(gs.length ? 0 : cur); }
+      else { cur = Math.max(0, slides.indexOf(old)); }
+    };
     /* preview mudo (estilo Netflix): depois de ~4 s parado no banner, toca um trecho do filme/série */
     function pvAlive() { return hero.parentNode && document.body.contains(hero) && token === S.homeToken; }
     /* o banner só toca se estiver na tela e o foco não estiver numa fileira (senão ficava só o som, com o banner fora da vista) */
@@ -3362,7 +3403,7 @@
       if (!pvAlive()) { pvEnd(); return; }
       var sl = slides[cur];
       PD.player = 'banner tentou ' + (++PD.agendadas);
-      if (S.mode !== 'browse' || S.mini || document.hidden || !sl || pvBad[sl.it.type + ':' + sl.it.id]) { return; }
+      if (S.mode !== 'browse' || S.mini || document.hidden || !sl || sl.game || pvBad[sl.it.type + ':' + sl.it.id]) { return; }
       if (!heroSeen()) { PD.bloqueio = 'banner fora da tela / foco numa fileira'; return; }
       var key = sl.it.type + ':' + sl.it.id;
       trailerFor(sl.it).then(function (id) {
@@ -3418,7 +3459,7 @@
       S.heroRetry = setInterval(function () {
         if (!document.body.contains(hero) || token !== S.homeToken) { clearInterval(S.heroRetry); return; }
         var sl = slides[cur];
-        if (!pvAlive() || hero._yt || hero.classList.contains('pv') || S.mode !== 'browse' || !sl || pvBad[sl.it.type + ':' + sl.it.id] || !heroSeen()) { return; }
+        if (!pvAlive() || hero._yt || hero.classList.contains('pv') || S.mode !== 'browse' || !sl || sl.game || pvBad[sl.it.type + ':' + sl.it.id] || !heroSeen()) { return; }
         pvSchedule();
       }, 1500);
       S.heroTimer = setInterval(function () {
@@ -3448,6 +3489,17 @@
     }, { passive: true });
     rows.appendChild(hero);
     if (slides.length) { start(); }
+    if (!isKids()) {
+      spInit();
+      var gpaint = function () {
+        if (token !== S.homeToken) { return; }
+        spMerge();
+        var fol = spFollow();
+        S.heroGames(S.sp.games.filter(function (g) { return g.state === 'in' && (fol[g.home.id] || fol[g.away.id]); }).sort(spOrder).slice(0, 2));
+      };
+      gpaint();
+      spEnsure([0], false).then(gpaint);
+    }
     // abertura rápida: mostra já os destaques da última vez (a lista completa do catálogo é pesada na TV); depois só atualiza o cache
     var ckey = 'herocache:' + secs.join() + (isKids() ? ':k' : ''), cached = !slides.length ? store.get(ckey, null) : null, usedCache = false;
     if (cached && cached.length) {
@@ -3906,7 +3958,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.72.2']
+      ['Versão do app', '1.73.0']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -3957,7 +4009,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.72.2)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.73.0)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
