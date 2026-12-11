@@ -675,8 +675,21 @@ Promise.all([listen(api), listen(px), startSync()]).then(function () {
         $('.herobtns [data-k="hero-play"]').click();
         assert.ok($('.sports') && $('.spback, .spacc'), 'Assistir abre a tela do jogo');
         step('banner: jogo ao vivo do time seguido');
-        go('home');
+        w.localStorage.removeItem('iptv.sportteams');   // sem jogo ao vivo no banner
+        w.__markSeen({ type: 'movie', id: '501', name: 'Filme Teste' });
+        assert.ok(JSON.parse(w.localStorage.getItem('iptv.seen'))['movie:501'], 'visto guardado no perfil');
+        var ks = []; for (var q = 0; q < w.localStorage.length; q++) { ks.push(w.localStorage.key(q)); } ks.forEach(function (k) { if (k.indexOf('iptv.herocache') === 0) { w.localStorage.removeItem(k); } });
+        var oldHero = $('.hero'); if (oldHero) { oldHero.setAttribute('data-old', '1'); }
         go('settings');
+        go('home');
+        return new Promise(function (r) { setTimeout(r, 1500); }).then(function () {
+          assert.ok(!$('.herotitle') || !/Filme Teste/.test($('.herotitle').textContent), 'filme já visto não vira destaque do banner');
+          step('recomendações: filme já assistido não volta');
+          w.localStorage.removeItem('iptv.seen');   // não afeta os testes seguintes
+          go('settings');
+          go('home');
+          return waitFor(function () { return $('.hero:not(.hidden)'); }, 'banner volta depois de limpar os vistos').then(function () { go('settings'); });
+        });
       });
     }).then(function () {
       return waitFor(function () { return $('.settings .sgroup'); }, 'config 7');

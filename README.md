@@ -510,3 +510,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.73.0
 - **Banner da Início**: jogo ao vivo de time que você segue entra como destaque ("AO VIVO · SEU TIME", placar e minuto). O botão Assistir abre a tela do jogo (canais do provedor primeiro). Não toca trailer nesses destaques e some quando o jogo acaba. Não aparece no perfil infantil.
+
+## 1.74.0
+- **Recomendações sem repetir o que já foi visto** (por perfil): filme ou série que o perfil terminou de assistir não volta em "Filmes/Séries em alta", "Porque você assistiu", "Para você" nem no banner (inclui o cache do banner). Fica em "Continuar assistindo"/"Favoritos" normalmente. Vale a partir de agora: o que foi assistido antes da 1.74.0 só é considerado se estiver no histórico recente do perfil. Em série, terminar um episódio já conta o título como visto nas recomendações.

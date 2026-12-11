@@ -8,7 +8,7 @@
   function $(id) { return document.getElementById(id); }
 
   /* perfis: cada perfil tem o seu histórico, favoritos, preferências etc. O perfil "p1" usa as chaves antigas (nada se perde). */
-  var PROF_KEYS = { skipintro: 1, verpref: 1, fav: 1, resume: 1, last: 1, cont: 1, recent: 1, opts: 1, lastlive: 1, intro: 1, trackpref: 1, city: 1, hist: 1, cat: 1, tomb: 1, favmeta: 1, synccode: 1, sportteams: 1 };
+  var PROF_KEYS = { skipintro: 1, verpref: 1, fav: 1, resume: 1, last: 1, cont: 1, recent: 1, opts: 1, lastlive: 1, intro: 1, trackpref: 1, city: 1, hist: 1, seen: 1, cat: 1, tomb: 1, favmeta: 1, synccode: 1, sportteams: 1 };
   var curProf = 'p1';
   try { curProf = JSON.parse(localStorage.getItem('iptv.curprof')) || 'p1'; } catch (e0) {}
   function pk(k) { return (PROF_KEYS[k.split(':')[0]] && curProf !== 'p1') ? curProf + '.' + k : k; }
@@ -3501,7 +3501,8 @@
       spEnsure([0], false).then(gpaint);
     }
     // abertura rápida: mostra já os destaques da última vez (a lista completa do catálogo é pesada na TV); depois só atualiza o cache
-    var ckey = 'herocache:' + secs.join() + (isKids() ? ':k' : ''), cached = !slides.length ? store.get(ckey, null) : null, usedCache = false;
+    var ckey = 'herocache:' + secs.join() + (isKids() ? ':k' : ''), cached = !slides.length ? store.get(ckey, null) : null, usedCache = false, snh = seenMap();
+    if (cached) { cached = cached.filter(function (a) { return !(a.it && snh[a.it.type + ':' + a.it.id]); }); }   // 1.74.0: já assistido não volta do cache
     if (cached && cached.length) {
       var pk0 = S.heroPick = S.heroPick || {}, ky0 = secs.join() + (isKids() ? ':k' : ''), one0 = null;
       cached.forEach(function (a) { if (a.it && a.it.type + ':' + a.it.id === pk0[ky0]) { one0 = a; } });
@@ -3524,7 +3525,7 @@
             if (it && it.logo && !base.seen[it.type + ':' + it.id]) { base.seen[it.type + ':' + it.id] = 1; add.push({ it: it, cont: null }); }
           });
         });
-        if (!add.length) { return; }
+        if (!add.length) { store.set(ckey, []); return; }
         store.set(ckey, add.slice(0, 8));
         if (usedCache) { return; }
         // 1.51.0: um banner só, sorteado entre os filmes/séries em alta a cada abertura do app (volta à Início = mesmo banner)
@@ -3633,6 +3634,8 @@
 
   /* ranking real da semana (TMDB) cruzado com o catálogo; completa com nota + novidade se faltar */
   function trendList(section, list) {
+    var sn = seenMap();
+    list = list.filter(function (it) { return !sn[it.type + ':' + it.id]; });
     var key = tmdbKey(), local = trending(list);
     if (!key) { return Promise.resolve(local); }
     var kind = section === 'series' ? 'tv' : 'movie', kids = isKids();
@@ -3660,7 +3663,16 @@
     }, 500);
   }
 
-  function histSeen() { var m = {}; store.get('hist', []).forEach(function (x) { m[x.type + ':' + x.id] = 1; }); return m; }
+  /* 1.74.0: títulos que o perfil terminou de assistir (por perfil) não voltam nas recomendações */
+  function markSeen(it) {
+    if (!it || isAdultItem(it)) { return; }
+    var sn = store.get('seen', {});
+    sn[it.type + ':' + it.id] = Date.now();
+    store.set('seen', sn);
+  }
+  window.__markSeen = function (it) { markSeen(it); };   // (usado nos testes)
+  function seenMap() { var m = {}, sn = store.get('seen', {}); Object.keys(sn).forEach(function (k) { m[k] = 1; }); return m; }
+  function histSeen() { var m = seenMap(); store.get('hist', []).forEach(function (x) { m[x.type + ':' + x.id] = 1; }); return m; }
 
   /* "Porque você assistiu X": parecidos do TMDB que existem no catálogo */
   function recRow(rows, base) {
@@ -3958,7 +3970,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.73.0']
+      ['Versão do app', '1.74.0']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4009,7 +4021,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.73.0)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.74.0)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
@@ -4432,7 +4444,7 @@
     var c = S.ctx;
     if (!c || c.kind !== 'ep' || c.idx + 1 >= c.eps.length) { return; }
     hideSkip();
-    delete S.resume[c.rk]; delete S.cont[c.rk]; markDone(c.rk);
+    delete S.resume[c.rk]; delete S.cont[c.rk]; markDone(c.rk); markSeen(c.item);
     store.set('resume', S.resume); store.set('cont', S.cont);
     c.idx++;
     S.osdSel = osdDefault();
@@ -4832,7 +4844,7 @@
     if (isAdultItem(c.item)) { return; }
     var t = Player.time(), d = Player.duration();
     if (!isFinite(d) || d < 120) { return; }
-    if (t > d * 0.95) { delete S.resume[c.rk]; delete S.cont[c.rk]; markDone(c.rk); }
+    if (t > d * 0.95) { delete S.resume[c.rk]; delete S.cont[c.rk]; markDone(c.rk); markSeen(c.item); }
     else if (t > 5) {
       var ep = c.kind === 'ep' ? c.eps[c.idx] : null, now = Date.now();
       S.resume[c.rk] = { t: t, d: d, at: now };
@@ -5224,13 +5236,13 @@
         var c = S.ctx;
         if (!c) { return; }
         if (c.kind === 'ep' && c.idx + 1 < c.eps.length) {
-          delete S.resume[c.rk]; delete S.cont[c.rk]; markDone(c.rk);
+          delete S.resume[c.rk]; delete S.cont[c.rk]; markDone(c.rk); markSeen(c.item);
           store.set('resume', S.resume); store.set('cont', S.cont);
           c.idx++;
           toast('Próximo episódio…', 2000);
           playCurrent(true);
         } else if (c.kind !== 'live') {
-          delete S.resume[c.rk]; delete S.cont[c.rk]; markDone(c.rk);
+          delete S.resume[c.rk]; delete S.cont[c.rk]; markDone(c.rk); markSeen(c.item);
           store.set('resume', S.resume); store.set('cont', S.cont);
           closePlayer();
         }
