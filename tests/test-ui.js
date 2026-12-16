@@ -707,7 +707,7 @@ Promise.all([listen(api), listen(px), startSync()]).then(function () {
       $$('#profiles .aicon')[2].click();
       // perfil novo: escolher o avatar já cria o perfil e volta à seleção de perfis
       assert.ok(!$('#profiles .aicon') && /Quem está assistindo|Gerenciar perfis/.test($('#profiles').textContent), 'voltou à seleção de perfis');
-      assert.strictEqual($$('#profiles .pcard').length, 3, 'dois perfis + adicionar');
+      assert.strictEqual($$('#profiles .pcard').length, 4, 'dois perfis + adicionar + já tenho um perfil');
       assert.ok($$('#profiles .pcard')[1].querySelector('svg'), 'o perfil salvo mostra o ícone em vez da inicial');
       // perfil existente: escolher o avatar já grava, sem apertar "Salvar"
       $$('#profiles .pcard')[1].click();   // em "Gerenciar": abre a edição
@@ -727,8 +727,37 @@ Promise.all([listen(api), listen(px), startSync()]).then(function () {
       assert.strictEqual(w.JSON.parse(w.localStorage.getItem('iptv.curprof')), 'p1');
       assert.strictEqual(w.localStorage.getItem('iptv.fav'), favs0, 'favoritos do perfil 1 intactos');
       step('perfis: criar, trocar e manter dados separados');
-      go('settings');
-      return waitFor(function () { return $('.settings .sgroup'); }, 'config 4');
+      // "Já tenho um perfil": traz nome, avatar e dados de outro aparelho pelo código
+      var jurl = 'http://127.0.0.1:' + syncSrv.address().port, jcode = 'JOIN2345ABCD6789';
+      $('.avatar').click();
+      $('#profiles .pjoin').click();
+      $('#joincode').value = 'ZZZZ2345ABCD6789Q';
+      $$('#profiles .btn').filter(function (b) { return b.textContent === 'Entrar'; })[0].click();
+      return waitFor(function () { return /Procurando|Não achei/.test($('#profiles .spnote').textContent) && /Não achei/.test($('#profiles .spnote').textContent); }, 'código inexistente avisa').then(function () {
+        assert.strictEqual(w.JSON.parse(w.localStorage.getItem('iptv.profiles')).length, 2, 'código errado não cria perfil');
+        return new Promise(function (res, rej) {
+          var rq = require('http').request(jurl + '/sync/' + jcode, { method: 'POST' }, function (r) { r.resume(); r.on('end', res); });
+          rq.on('error', rej);
+          rq.end(JSON.stringify({ v: 1, prof: { name: 'Maria', color: 3, icon: '', at: 5 }, fav: { 'movie:501': { type: 'movie', id: '501', name: 'Filme Teste' } }, favmeta: { 'movie:501': { at: 5 } }, seen: { 'movie:777': 5 } }));
+        });
+      }).then(function () {
+        $('#joincode').value = jurl + '#' + jcode;
+        $$('#profiles .btn').filter(function (b) { return b.textContent === 'Entrar'; })[0].click();
+        return waitFor(function () { return $('#profiles').classList.contains('hidden') && $('.hubtab, .hubtile'); }, 'entrou no perfil trazido');
+      }).then(function () {
+        var pl = w.JSON.parse(w.localStorage.getItem('iptv.profiles')), mp = pl[pl.length - 1];
+        assert.strictEqual(pl.length, 3, 'perfil criado');
+        assert.ok(mp.name === 'Maria' && mp.color === 3, 'nome e cor vieram do outro aparelho: ' + JSON.stringify(mp));
+        return waitFor(function () { return w.localStorage.getItem('iptv.' + mp.id + '.fav'); }, 'favoritos do outro aparelho chegam').then(function () {
+          assert.ok(w.JSON.parse(w.localStorage.getItem('iptv.' + mp.id + '.seen'))['movie:777'], 'vistos chegam');
+          assert.ok(w.JSON.parse(w.localStorage.getItem('iptv.' + mp.id + '.synccode')) === jcode, 'código guardado neste perfil');
+          step('perfis: "Já tenho um perfil" traz nome, avatar e dados pelo código');
+          $('.avatar').click();
+          $$('#profiles .pcard')[0].click();
+          go('settings');
+          return waitFor(function () { return $('.settings .sgroup'); }, 'config 4');
+        });
+      });
     }).then(function () {
       // editar servidor: abre o login já preenchido, com Cancelar
       $$('.settings .btn').filter(function (b) { return b.textContent === 'Editar servidor'; })[0].click();

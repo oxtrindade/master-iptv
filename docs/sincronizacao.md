@@ -36,3 +36,6 @@ Em `app/js/sync.js`, preencha `Sy.DEFAULT_URL` com `https://master-sync.seunome.
 
 ## Login da TV por QR Code
 A rota `GET /p/<código>` do Worker entrega a página onde o celular digita o login da TV. Depois de atualizar o app para a 1.58.0, publique o `worker/sync-worker.mjs` de novo no Cloudflare (Edit code → colar → Deploy).
+
+## Trazer um perfil de outro aparelho
+Na tela de perfis toque em **Já tenho um perfil** e digite o texto de pareamento do outro aparelho. O perfil é criado aqui com nome e avatar iguais e os dados sincronizam.

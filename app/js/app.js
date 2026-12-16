@@ -52,6 +52,7 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    sync: '<path d="M20 8a8 8 0 0 0-14-2M4 4v4h4M4 16a8 8 0 0 0 14 2M20 20v-4h-4"/>',
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     xmark: '<path d="M6 6l12 12M18 6L6 18"/>',
     expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
@@ -465,13 +466,22 @@
 
   function cloudState() {
     return { resume: S.resume, cont: S.cont, tomb: store.get('tomb', {}), fav: S.favs, favmeta: store.get('favmeta', {}),
-      hist: store.get('hist', []), last: S.last };
+      hist: store.get('hist', []), last: S.last, seen: store.get('seen', {}), prof: profSnap() };
   }
+  /* nome/cor/avatar do perfil viajam junto (a edição mais recente vence) */
+  function profSnap() { var p = curProfile(); return { name: p.name, color: p.color, icon: p.icon || '', at: p.at || 1 }; }
 
   function cloudApply(m) {
     S.resume = m.resume; S.cont = m.cont; S.favs = m.fav; S.last = m.last;
     store.set('resume', m.resume); store.set('cont', m.cont); store.set('fav', m.fav); store.set('last', m.last);
     store.set('tomb', m.tomb); store.set('favmeta', m.favmeta); store.set('hist', m.hist);
+    if (m.seen) { store.set('seen', m.seen); }
+    var pr = m.prof, cp = curProfile();
+    if (pr && pr.name && (pr.at || 0) > (cp.at || 0)) {
+      var nl = profiles().map(function (x) { return x.id === cp.id ? { id: x.id, name: String(pr.name).slice(0, 16), color: pr.color | 0, icon: pr.icon || '', kids: x.kids, at: pr.at } : x; });
+      store.set('profiles', nl);
+      try { var hb = document.querySelector('#head .avatar'); if (hb) { var np = curProfile(); avSet(hb, np); hb.style.backgroundColor = PCOLORS[np.color % PCOLORS.length]; } } catch (x) {}
+    }
   }
 
   /* itens que saem do "continuar assistindo" (terminou ou limpou) e favoritos marcados/desmarcados precisam de data */
@@ -806,6 +816,7 @@
   }
 
   function closeProfiles() {
+    S.profJoin = false;
     $('profiles').classList.add('hidden');
     S.mode = S.detail ? 'detail' : 'browse';
     Nav.setScope(S.detail ? $('detail') : $('app'));
@@ -830,12 +841,15 @@
         else { switchProfile(p.id); }
       } } }, [profAvatar(p, true, S.profManage), h('div', { cls: 'pname', text: p.name })].concat(p.kids ? [h('div', { cls: 'pkid', text: 'INFANTIL' })] : [])));
     });
+    if (S.profJoin) { renderProfileJoin(box, list); return; }
     if (list.length < 5) {
       cards.push(h('div', { cls: 'f pcard padd', on: { click: function () {
         S.profManage = true;
         S.profEdit = { p: { id: 'p' + Date.now().toString(36), name: 'Perfil ' + (list.length + 1), color: list.length % PCOLORS.length }, isNew: true };
         renderProfiles();
       } } }, [h('div', { cls: 'pav big add' }, [icon('plus', 70)]), h('div', { cls: 'pname', text: 'Adicionar perfil' })]));
+      cards.push(h('div', { cls: 'f pcard padd pjoin', on: { click: function () { S.profJoin = true; renderProfiles(); } } },
+        [h('div', { cls: 'pav big add' }, [icon('sync', 64)]), h('div', { cls: 'pname', text: 'Já tenho um perfil' })]));
     }
     box.appendChild(h('div', { cls: 'ptitle', text: S.profManage ? 'Gerenciar perfis' : 'Quem está assistindo?' }));
     box.appendChild(h('div', { cls: 'prow' }, cards));
@@ -843,6 +857,39 @@
       h('button', { cls: 'f btn' + (S.profManage ? ' primary' : ''), text: S.profManage ? 'Concluído' : 'Gerenciar perfis', on: { click: function () { S.profManage = !S.profManage; renderProfiles(); } } })
     ].concat(S.profFrom && !S.profManage ? [h('button', { cls: 'f btn', text: 'Fechar', on: { click: closeProfiles } })] : [])));
     Nav.focus(box.querySelector('.pcard.cur') || box.querySelector('.pcard'));
+  }
+
+  /* 1.75.0: traz para este aparelho um perfil que já existe em outro (celular/TV) pelo código de sincronização */
+  function renderProfileJoin(box, list) {
+    var input = h('input', { cls: 'f input', id: 'joincode', type: 'text', placeholder: 'Código do perfil (ou endereço#código)' });
+    var st = h('div', { cls: 'spnote small', text: 'No outro aparelho: Configurações → Sincronização → copie o código que aparece em "Para parear outro aparelho". Vem junto nome, avatar, continuar assistindo, favoritos e histórico. O login do servidor IPTV não vai.' });
+    var busy = false;
+    function go() {
+      if (busy) { return; }
+      if (S.quietBoot && !S.ready) { st.textContent = 'Aguarde a conexão terminar e tente de novo.'; return; }
+      var q = Sync.parsePair(input.value), url = q.url || cloudUrl();
+      if (!Sync.validCode(q.code)) { st.textContent = 'Código inválido: 16 letras e números.'; return; }
+      busy = true; st.textContent = 'Procurando o perfil…';
+      Sync.peek(url, q.code).then(function (remote) {
+        if (!remote) { busy = false; st.textContent = 'Não achei esse código. Confira no outro aparelho (e o endereço do servidor, se não for o padrão).'; return; }
+        var pr = remote.prof || {}, l = profiles(), np = { id: 'p' + Date.now().toString(36), name: String(pr.name || 'Perfil ' + (l.length + 1)).slice(0, 16), color: (pr.color | 0) || 0, icon: pr.icon || '', at: pr.at || 1 };
+        if (l.length >= 5) { busy = false; st.textContent = 'Limite de 5 perfis.'; return; }
+        if (q.url) { store.set('syncurl', q.url); }
+        store.set('profiles', l.concat([np]));
+        S.profJoin = false; S.profManage = false;
+        switchProfile(np.id);
+        store.set('synccode', q.code);
+        cloudNow().then(function () { toast('Perfil "' + curProfile().name + '" sincronizado', 2500); }, function (e) { toast('Perfil criado, mas falhou sincronizar: ' + ((e && e.message) || 'erro'), 4000); });
+      }, function (e) { busy = false; st.textContent = 'Falha: ' + ((e && e.message) || 'sem conexão'); });
+    }
+    input._enter = go;
+    box.appendChild(h('div', { cls: 'ptitle', text: 'Já tenho um perfil' }));
+    box.appendChild(h('div', { cls: 'pform' }, [input, st]));
+    box.appendChild(h('div', { cls: 'pbtns' }, [
+      h('button', { cls: 'f btn primary', text: 'Entrar', on: { click: go } }),
+      h('button', { cls: 'f btn', text: 'Cancelar', on: { click: function () { S.profJoin = false; renderProfiles(); } } })
+    ]));
+    Nav.focus(input);
   }
 
   function renderProfileEdit(box, list) {
@@ -895,6 +942,7 @@
     function autoSave() {
       if (e.isNew) { return; }
       p.name = (input.value || '').replace(/^\s+|\s+$/g, '') || p.name;
+      p.at = Date.now();
       store.set('profiles', list.map(function (x) { return x.id === p.id ? p : x; }));
       list = list.map(function (x) { return x.id === p.id ? p : x; });
       e.p = p;
@@ -904,7 +952,7 @@
     /* escolher o avatar já salva (perfil novo é criado) e volta à seleção de perfis */
     function pickDone() {
       p.name = (input.value || '').replace(/^\s+|\s+$/g, '') || p.name;
-      var l2 = e.isNew ? list.concat([p]) : list.map(function (x) { return x.id === p.id ? p : x; });
+      var l2 = (p.at = Date.now(), e.isNew ? list.concat([p]) : list.map(function (x) { return x.id === p.id ? p : x; }));
       store.set('profiles', l2);
       if (!e.isNew && p.id === curProf) { try { var hb = document.querySelector('#head .avatar'); if (hb) { avSet(hb, p); hb.style.backgroundColor = PCOLORS[p.color % PCOLORS.length]; } } catch (x) {} }
       S.profEdit = null;
@@ -948,10 +996,11 @@
     box.appendChild(h('div', { cls: 'pbtns' }, [
       h('button', { cls: 'f btn primary', text: 'Salvar', on: { click: function () {
         p.name = (input.value || '').replace(/^\s+|\s+$/g, '') || p.name;
-        var l2 = e.isNew ? list.concat([p]) : list.map(function (x) { return x.id === p.id ? p : x; });
+        var l2 = (p.at = Date.now(), e.isNew ? list.concat([p]) : list.map(function (x) { return x.id === p.id ? p : x; }));
         store.set('profiles', l2);
         S.profEdit = null;
         renderProfiles();
+        if (p.id === curProf) { cloudSoon(500); }
       } } }),
       h('button', { cls: 'f btn', text: 'Cancelar', on: { click: function () { S.profEdit = null; renderProfiles(); } } })
     ].concat(del ? [del] : [])));
@@ -3970,7 +4019,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.74.0']
+      ['Versão do app', '1.75.0']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4021,7 +4070,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.74.0)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.0)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)

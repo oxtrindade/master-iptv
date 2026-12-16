@@ -513,3 +513,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.74.0
 - **Recomendações sem repetir o que já foi visto** (por perfil): filme ou série que o perfil terminou de assistir não volta em "Filmes/Séries em alta", "Porque você assistiu", "Para você" nem no banner (inclui o cache do banner). Fica em "Continuar assistindo"/"Favoritos" normalmente. Vale a partir de agora: o que foi assistido antes da 1.74.0 só é considerado se estiver no histórico recente do perfil. Em série, terminar um episódio já conta o título como visto nas recomendações.
+
+## 1.75.0
+- **"Já tenho um perfil"** na tela de perfis: digite o código de sincronização (ou `endereço#código`) de um perfil que já existe em outro aparelho e ele nasce aqui com o mesmo nome, cor e avatar, e já puxa continuar assistindo, favoritos, histórico e títulos já assistidos. Código inexistente não cria nada. O código fica em Configurações → Sincronização do outro aparelho ("Para parear outro aparelho, digite lá"). Mudar nome/avatar de um perfil sincronizado passa para os outros aparelhos. Os "já assistidos" (1.74.0) agora também sincronizam. O login do servidor IPTV continua sem ir junto. Não precisa reimplantar o Worker.

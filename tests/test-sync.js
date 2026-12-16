@@ -124,6 +124,17 @@ function step(s) { console.log('  ok  ', s); }
   assert.ok(!tv.st.fav['movie:1'], 'favorito desmarcado no celular some da TV');
   step('dois aparelhos: enviar, receber, terminar filme e desmarcar favorito');
 
+  /* ---- nome/avatar do perfil e títulos vistos ---- */
+  var mp = Sync.merge({ prof: { name: 'A', color: 1, icon: '', at: 10 }, seen: { 'movie:1': 5 } }, { prof: { name: 'B', color: 2, icon: 'x', at: 20 }, seen: { 'movie:1': 9, 'movie:2': 3 } }, 100);
+  assert.strictEqual(mp.prof.name, 'B', 'edição mais nova do perfil vence');
+  assert.deepStrictEqual(mp.seen, { 'movie:1': 9, 'movie:2': 3 }, 'vistos: união com o instante mais novo');
+  assert.ok(!('prof' in Sync.merge({}, {}, 100)), 'sem perfil nos dois: não inventa');
+  var pk = Sync.pairString; // peek: código inexistente = null; existente = cópia
+  assert.strictEqual(await Sync.peek('https://abc.workers.dev', 'NAOEXISTE23456789'), null);
+  await call('POST', 'https://abc.workers.dev/sync/EXISTE23456789ABC', JSON.stringify({ v: 1, prof: { name: 'Zé', at: 1 } }));
+  assert.strictEqual((await Sync.peek('https://abc.workers.dev', 'EXISTE23456789ABC')).prof.name, 'Zé');
+  step('sync: perfil (nome/avatar), vistos e peek');
+
   var failing = Sync.transport;
   Sync.transport = function () { return Promise.resolve({ status: 500, text: '' }); };
   await assert.rejects(function () { return tv.run(); }, /500/);

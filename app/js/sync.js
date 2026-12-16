@@ -15,7 +15,7 @@
   Sy.transport = null;   // só para testes: function (method, url, body) -> Promise({status, text})
 
   var DAY = 86400000;
-  var LIMITS = { resume: 300, cont: 30, hist: 40, tomb: 300 };
+  var LIMITS = { resume: 300, cont: 30, hist: 40, tomb: 300, seen: 500 };
 
   /* ---------- código e endereço ---------- */
 
@@ -147,6 +147,17 @@
     hl.sort(function (p, q) { return atOf(q) - atOf(p); });
     out.hist = hl.slice(0, LIMITS.hist);
     out.last = mergeAt(a.last, b.last);
+
+    // títulos que o perfil já terminou de assistir (não voltam nas recomendações): vale o instante mais novo
+    var sn = {};
+    keys(a.seen).concat(keys(b.seen)).forEach(function (key) { sn[key] = { at: Math.max((a.seen && a.seen[key]) || 0, (b.seen && b.seen[key]) || 0) }; });
+    newest(sn, LIMITS.seen);
+    out.seen = {};
+    keys(sn).forEach(function (key) { out.seen[key] = sn[key].at; });
+
+    // nome/cor/avatar do perfil: a edição mais recente vence
+    var pa = a.prof, pb = b.prof;
+    if (pa && pb) { out.prof = atOf(pb) > atOf(pa) ? pb : pa; } else if (pa || pb) { out.prof = pa || pb; }
     return out;
   };
 
@@ -161,7 +172,9 @@
 
   function pick(x) {
     x = x || {};
-    return { v: 1, resume: x.resume || {}, cont: x.cont || {}, tomb: x.tomb || {}, fav: x.fav || {}, favmeta: x.favmeta || {}, hist: x.hist || [], last: x.last || {} };
+    var o = { v: 1, resume: x.resume || {}, cont: x.cont || {}, tomb: x.tomb || {}, fav: x.fav || {}, favmeta: x.favmeta || {}, hist: x.hist || [], last: x.last || {}, seen: x.seen || {} };
+    if (x.prof) { o.prof = x.prof; }
+    return o;
   }
 
   /* ---------- rede ---------- */
@@ -202,6 +215,15 @@
       });
     });
   }
+
+  /* só lê a cópia que está no servidor (null = não existe esse código) */
+  Sy.peek = function (url, code) {
+    return request('GET', Sy.normUrl(url) + '/sync/' + Sy.normCode(code)).then(function (r) {
+      if (r.status === 404) { return null; }
+      if (r.status !== 200) { throw new Error('Servidor respondeu ' + r.status); }
+      try { var j = JSON.parse(r.text); return j && typeof j === 'object' ? j : null; } catch (e) { throw new Error('Resposta inválida do servidor'); }
+    });
+  };
 
   /* o: { url, code, local: function () -> estado, apply: function (estado), now? }  (uma execução por vez) */
   var chain = Promise.resolve();
