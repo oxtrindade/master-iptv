@@ -2307,7 +2307,8 @@
       page.onscroll = function () {
         if (token !== S.homeToken) { page.onscroll = null; return; }
         if (i >= gr.length) { page.onscroll = null; return; }
-        if (page.scrollTop + page.clientHeight > page.scrollHeight - 1400) { next(2); }
+        if (S.genBuild || page.scrollTop + page.clientHeight <= page.scrollHeight - 1400) { return; }
+        S.genBuild = setTimeout(function () { S.genBuild = 0; next(1); }, 60);   // 1 fileira por vez, fora do caminho da tecla (TV)
       };
     }, function (e) {
       if (token !== S.homeToken) { return; }
@@ -4019,7 +4020,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.75.0']
+      ['Versão do app', '1.75.1']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4070,7 +4071,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.0)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.1)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)

@@ -71,43 +71,53 @@ var Nav = (function () {
 
   function overlap(a1, a2, b1, b2) { return Math.min(a2, b2) - Math.max(a1, b1) > 0; }
 
+  /* 1.75.1: uma passada só (1 leitura de caixa por elemento) e a checagem de visibilidade (getComputedStyle, cara na TV)
+     só nos melhores candidatos, em vez de em todos os elementos da tela a cada tecla */
   function move(dir) {
-    var list = all();
-    if (!list.length) { return; }
     var cur = current();
-    if (!cur) { focus(list[0]); return; }
+    if (!cur) { var first = all(); if (first.length) { focus(first[0]); } return; }
+    var list = [].slice.call(root().querySelectorAll('.f')).concat([].slice.call(extras()));
     var a = cur.getBoundingClientRect();
     var acx = (a.left + a.right) / 2, acy = (a.top + a.bottom) / 2;
-    var best = null, bestScore = Infinity, i;
+    var cand = [], i;
     for (i = 0; i < list.length; i++) {
       var el = list[i];
       if (el === cur) { continue; }
       var b = el.getBoundingClientRect();
+      if (b.width <= 0 || b.height <= 0) { continue; }
       var bcx = (b.left + b.right) / 2, bcy = (b.top + b.bottom) / 2;
       var primary, perp, ok;
       if (dir === 'right') {
         ok = bcx > acx + 1 && b.right > a.right;
+        if (!ok) { continue; }
         primary = Math.max(0, b.left - a.right);
         perp = overlap(a.top, a.bottom, b.top, b.bottom) ? 0 : Math.min(Math.abs(b.top - a.bottom), Math.abs(a.top - b.bottom));
       } else if (dir === 'left') {
         ok = bcx < acx - 1 && b.left < a.left;
+        if (!ok) { continue; }
         primary = Math.max(0, a.left - b.right);
         perp = overlap(a.top, a.bottom, b.top, b.bottom) ? 0 : Math.min(Math.abs(b.top - a.bottom), Math.abs(a.top - b.bottom));
       } else if (dir === 'down') {
         ok = bcy > acy + 1 && b.bottom > a.bottom;
+        if (!ok) { continue; }
         primary = Math.max(0, b.top - a.bottom);
         perp = overlap(a.left, a.right, b.left, b.right) ? 0 : Math.min(Math.abs(b.left - a.right), Math.abs(a.left - b.right));
       } else {
         ok = bcy < acy - 1 && b.top < a.top;
+        if (!ok) { continue; }
         primary = Math.max(0, a.top - b.bottom);
         perp = overlap(a.left, a.right, b.left, b.right) ? 0 : Math.min(Math.abs(b.left - a.right), Math.abs(a.left - b.right));
       }
-      if (!ok) { continue; }
       var off = (dir === 'left' || dir === 'right') ? Math.abs(acy - bcy) : Math.abs(acx - bcx);
-      var score = primary + perp * 3 + off * 0.5;
-      if (score < bestScore) { bestScore = score; best = el; }
+      cand.push({ el: el, score: primary + perp * 3 + off * 0.5 });
     }
-    if (best) { focus(best); }
+    while (cand.length) {
+      var bi = 0, k;
+      for (k = 1; k < cand.length; k++) { if (cand[k].score < cand[bi].score) { bi = k; } }
+      var pick = cand[bi].el;
+      if (window.getComputedStyle(pick).visibility !== 'hidden') { focus(pick); return; }
+      cand.splice(bi, 1);
+    }
   }
 
   function activate() {
