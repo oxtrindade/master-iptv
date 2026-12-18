@@ -522,3 +522,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.75.2
 - **"Em alta" e banner sem legendado**: títulos com [L]/(L)/Legendado não entram mais em Filmes/Séries em alta nem no banner (só se a "Versão preferida" estiver em Legendado). Eles continuam no catálogo e na lista de versões do título.
+
+## 1.75.3
+- **Banner na LG, sair para baixo**: cada toque no controle (mesmo o ▼) destruía e recriava o player do trailer do YouTube, o que travava a TV e fazia precisar de ~10 toques para descer. Agora o toque só mostra o texto por cima do trailer (que volta sozinho após ~3,5 s parado) e o player só é desmontado uma vez, ao sair do banner. O trailer também não é mais pedido durante a passagem rápida de teclas (espera 1,2 s com o foco parado no banner). Não consegui medir numa LG real.

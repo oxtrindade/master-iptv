@@ -3438,16 +3438,16 @@
     }
     S.heroEnd = function () { pvEnd(); };
     S.heroAgain = function () { if (isTvDevice() && token === S.homeToken && !hero._yt && !hero.classList.contains('pv')) { pvSchedule(); } };   // anel no banner mas sem trailer: tenta de novo a cada movimento dentro dele
-    S.heroSel = function (on) { if (!isTvDevice() || token !== S.homeToken) { return; } if (on) { pvSchedule(); } else if (!heroSeen()) { pvEnd(); } };
+    S.heroSel = function (on) { if (!isTvDevice() || token !== S.homeToken) { return; } if (on) { pvSchedule(1200); } else if (!heroSeen()) { clearTimeout(pvBack); pvEnd(); } };
     function pvEnd() {
       clearTimeout(pvStop);
       if (hero._yt) { hero._yt.off(); hero._yt = null; }
       hero.classList.remove('pv');
     }
-    function pvSchedule() {
+    function pvSchedule(d) {
       clearTimeout(pvT);
       if (!pvOn() || !slides.length) { return; }
-      pvT = setTimeout(pvStart, 0);
+      pvT = setTimeout(pvStart, d || 0);
     }
     function pvStart() {
       if (!pvAlive()) { pvEnd(); return; }
@@ -3472,7 +3472,18 @@
         pvStop = setTimeout(function () { if (hero._yt === yt && !hero.classList.contains('pv')) { tfail('não iniciou em 12 s'); } }, 12000);
       }, function () { pvBad[key] = 1; });
     }
-    function pvIdle() { pvEnd(); pvSchedule(); }
+    /* 1.75.3: cada tecla destruía e recriava o iframe do trailer (muito pesado na LG: ~10 toques para sair do banner).
+       Agora a tecla só devolve o texto por cima e o trailer volta depois de uns segundos parado; recriar só se não houver trailer no ar */
+    var pvBack = null;
+    function pvIdle() {
+      clearTimeout(pvBack);
+      if (hero._yt) {
+        hero.classList.remove('pv');
+        pvBack = setTimeout(function () { if (hero._yt && pvAlive() && heroSeen()) { hero.classList.add('pv'); } }, 3500);
+        return;
+      }
+      pvEnd(); pvSchedule(2500);
+    }
     ['keydown', 'touchstart', 'mousedown'].forEach(function (ev) {
       document.addEventListener(ev, function () { if (pvAlive()) { pvIdle(); } }, true);
     });
@@ -4021,7 +4032,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.75.2']
+      ['Versão do app', '1.75.3']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4072,7 +4083,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.2)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.3)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
