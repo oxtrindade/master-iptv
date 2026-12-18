@@ -519,3 +519,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.75.1
 - **Navegação mais leve na TV** (Filmes/Séries ao descer): cada tecla do controle lia a posição e o estilo de todos os elementos da tela; agora lê a posição uma vez por elemento e só confere o estilo dos melhores candidatos. As fileiras de gênero que carregam conforme a rolagem agora vêm uma por vez, fora do caminho da tecla. Não consegui medir numa LG de verdade.
+
+## 1.75.2
+- **"Em alta" e banner sem legendado**: títulos com [L]/(L)/Legendado não entram mais em Filmes/Séries em alta nem no banner (só se a "Versão preferida" estiver em Legendado). Eles continuam no catálogo e na lista de versões do título.

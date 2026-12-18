@@ -3552,7 +3552,7 @@
     }
     // abertura rápida: mostra já os destaques da última vez (a lista completa do catálogo é pesada na TV); depois só atualiza o cache
     var ckey = 'herocache:' + secs.join() + (isKids() ? ':k' : ''), cached = !slides.length ? store.get(ckey, null) : null, usedCache = false, snh = seenMap();
-    if (cached) { cached = cached.filter(function (a) { return !(a.it && snh[a.it.type + ':' + a.it.id]); }); }   // 1.74.0: já assistido não volta do cache
+    if (cached) { cached = cached.filter(function (a) { return !(a.it && (snh[a.it.type + ':' + a.it.id] || (store.get('verpref', 'dub') !== 'leg' && Tmdb.variantInfo(a.it.name).lang === 'leg'))); }); }   // 1.74.0: já assistido não volta do cache
     if (cached && cached.length) {
       var pk0 = S.heroPick = S.heroPick || {}, ky0 = secs.join() + (isKids() ? ':k' : ''), one0 = null;
       cached.forEach(function (a) { if (a.it && a.it.type + ':' + a.it.id === pk0[ky0]) { one0 = a; } });
@@ -3685,7 +3685,8 @@
   /* ranking real da semana (TMDB) cruzado com o catálogo; completa com nota + novidade se faltar */
   function trendList(section, list) {
     var sn = seenMap();
-    list = list.filter(function (it) { return !sn[it.type + ':' + it.id]; });
+    var noLeg = store.get('verpref', 'dub') !== 'leg';   // 1.75.2: em alta/banner não mostram versão legendada (a menos que a preferência seja legendado)
+    list = list.filter(function (it) { return !sn[it.type + ':' + it.id] && !(noLeg && Tmdb.variantInfo(it.name).lang === 'leg'); });
     var key = tmdbKey(), local = trending(list);
     if (!key) { return Promise.resolve(local); }
     var kind = section === 'series' ? 'tv' : 'movie', kids = isKids();
@@ -4020,7 +4021,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.75.1']
+      ['Versão do app', '1.75.2']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4071,7 +4072,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.1)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.2)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
