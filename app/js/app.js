@@ -3272,6 +3272,8 @@
     }
   }
 
+  /* 1.75.4: o card só expande/toca trailer depois que o foco para (passar de fileira em fileira na LG fica leve) */
+  var WIDE_DELAY = 260, PREV_DELAY = 1000;
   function wideStart(el, host, it) {
     wideEnd(el);
     Wide.t = setTimeout(function () {
@@ -3287,7 +3289,7 @@
         ov.querySelector('.widem').textContent = metaLine([inf.year || it.year, it.rating ? 'Nota ' + it.rating : '', inf.genre, inf.duration]);
         ov.querySelector('.widep').textContent = inf.plot || it.plot || '';
       });
-    }, 0);
+    }, WIDE_DELAY);
   }
 
   function pvFocus(el) {
@@ -3305,11 +3307,14 @@
     if (document.hidden) { PD.bloqueio = 'página oculta'; return; }
     if (!S.provider) { PD.bloqueio = 'sem provedor'; return; }
     PD.bloqueio = ''; PD.agendadas++;
-    [el.nextSibling, el.nextSibling && el.nextSibling.nextSibling, el.previousSibling].forEach(function (n) {
-      var po = n && n.querySelector && n.querySelector('.poster'), pi = po && po._it;
-      if (pi && (pi.type === 'movie' || pi.type === 'series')) { trailerFor(pi).then(null, function () {}); }
-    });
-    Prev.t = setTimeout(function () { if (Nav.current() === el) { pvCardStart(host, it); } }, 0);
+    Prev.t = setTimeout(function () {
+      if (Nav.current() !== el) { return; }
+      [el.nextSibling, el.nextSibling && el.nextSibling.nextSibling, el.previousSibling].forEach(function (n) {
+        var po = n && n.querySelector && n.querySelector('.poster'), pi = po && po._it;
+        if (pi && (pi.type === 'movie' || pi.type === 'series')) { trailerFor(pi).then(null, function () {}); }
+      });
+      pvCardStart(host, it);
+    }, PREV_DELAY);
   }
 
   function pvCardStart(host, it) {
@@ -4032,7 +4037,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.75.3']
+      ['Versão do app', '1.75.4']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4083,7 +4088,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.3)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.4)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
