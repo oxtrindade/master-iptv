@@ -42,6 +42,7 @@
     guide: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M3 14.5h6"/>',
     movie: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/>',
     series: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 4h10"/>',
+    anime: '<path d="M12 3l2.2 5.6L20 9l-4.4 3.8L17 18.5 12 15.5 7 18.5l1.4-5.7L4 9l5.8-.4z"/>',
     fav: STAR,
     star: STAR,
     starfill: STAR.replace('<path ', '<path fill="currentColor" '),
@@ -2056,7 +2057,7 @@
 
   /* ---------- estrutura: menu inicial + uma tela por seção ---------- */
 
-  var SECT = { home: 'Início', live: 'TV ao vivo', movie: 'Filmes', series: 'Séries', search: 'Buscar', fav: 'Favoritos', settings: 'Configurações', dl: 'Downloads', sports: 'Esportes', guide: 'Guia de TV' };
+  var SECT = { home: 'Início', live: 'TV ao vivo', movie: 'Filmes', series: 'Séries', anime: 'Animes', search: 'Buscar', fav: 'Favoritos', settings: 'Configurações', dl: 'Downloads', sports: 'Esportes', guide: 'Guia de TV' };
 
   function showBrowse() {
     S.mode = 'browse';
@@ -2199,6 +2200,7 @@
     if (sec === 'search') { buildContentOnly(); renderSearch(); return; }
     if (sec === 'fav') { buildContentOnly(); renderFavs(); return; }
 
+    if (sec === 'anime') { renderAnimeHome(); return; }
     if ((sec === 'movie' || sec === 'series') && !opts.classic) { renderGenreHome(sec); return; }
     buildTwoCol();
     var token = S.loadToken;
@@ -2272,10 +2274,59 @@
     ]);
   }
 
+  /* 1.76.0: aba "Animes" (japoneses, não infantil): categorias do provedor com "anime" no nome, séries e filmes */
+  function isAnimeCat(name) { var n = plainName(name); return /anime/.test(n) && !/animac|animacao/.test(n) && !isAdultCat(name); }
+  function renderAnimeHome() {
+    var page = S.pageEl, token = S.homeToken;
+    page.className = 'page scroll home genrehome animehome';
+    page.appendChild(h('div', { cls: 'hubtabs' }, ['home', 'live', 'movie', 'series', 'anime', 'sports'].map(function (k) { return hubTab(k, 'anime'); })));
+    var rows = h('div', { cls: 'hrows' });
+    page.appendChild(rows);
+    var holder = h('div', { cls: 'gnrows' });
+    rows.appendChild(holder);
+    Nav.focus(page.querySelector('.hubtab.on'));
+    loading(true, 'Carregando animes…');
+    Promise.all(['series', 'movie'].map(function (t) {
+      return Promise.all([S.provider.categories(t), S.provider.all(t)]).then(function (r) {
+        var cats = r[0].filter(function (c) { return isAnimeCat(c.name); }), ids = {};
+        cats.forEach(function (c) { ids[c.id] = 1; });
+        return { sec: t, cats: cats, list: r[1].filter(function (it) { return ids[it.cat]; }) };
+      });
+    })).then(function (parts) {
+      if (token !== S.homeToken) { return; }
+      loading(false);
+      var all = parts[0].list.concat(parts[1].list), have = {};
+      all.forEach(function (it) { have[it.type + ':' + it.id] = 1; });
+      if (!all.length) {
+        holder.appendChild(h('div', { cls: 'empty', text: 'Seu provedor não tem categorias de animes (nome com "anime").' }));
+        return;
+      }
+      var conts = contList().filter(function (x) { return x.item && have[x.item.type + ':' + x.item.id]; }).slice(0, 12);
+      if (conts.length) { holder.appendChild(makeRow('Continuar assistindo', conts.map(contCard))); }
+      var top = trendList('series', parts[0].list, true), topM = [];
+      Promise.resolve(top).then(function (t) {
+        if (token !== S.homeToken || !holder.parentNode || t.length < 4) { return; }
+        var row = makeRow('Animes em alta', t.map(function (it) { return posterCard(it, t); }));
+        holder.insertBefore(row, holder.children[conts.length ? 1 : 0] || null);
+      });
+      var gr = [];
+      parts.forEach(function (pt) {
+        genreRows(pt.sec, pt.cats, pt.list).forEach(function (g) { g.sec = pt.sec; g.title = g.title + (pt.sec === 'movie' ? ' · Filmes' : ''); gr.push(g); });
+      });
+      gr.forEach(function (g) {
+        holder.appendChild(makeRow(g.title, g.items.map(function (it) { return posterCard(it, g.items); }).concat([genreSeeAll(g.sec, g)])));
+      });
+    }, function (e) {
+      if (token !== S.homeToken) { return; }
+      loading(false);
+      holder.appendChild(h('div', { cls: 'empty', text: 'Erro ao carregar: ' + (e && e.message) }));
+    });
+  }
+
   function renderGenreHome(sec) {
     var page = S.pageEl, token = S.homeToken;
     page.className = 'page scroll home genrehome';
-    page.appendChild(h('div', { cls: 'hubtabs' }, ['home', 'live', 'movie', 'series'].concat(isKids() ? [] : ['sports']).map(function (k) { return hubTab(k, sec); })));
+    page.appendChild(h('div', { cls: 'hubtabs' }, ['home', 'live', 'movie', 'series'].concat(isKids() ? [] : ['anime', 'sports']).map(function (k) { return hubTab(k, sec); })));
     var rows = h('div', { cls: 'hrows' });
     page.appendChild(rows);
     var bar = h('div', { cls: 'genbar' }, [h('button', { cls: 'f btn', type: 'button', 'data-k': 'allcats', text: 'Todas as categorias',
@@ -3614,7 +3665,7 @@
         hubTile('live', 'Canais e programação'), hubTile('movie', 'Catálogo de filmes'), hubTile('series', 'Séries e episódios')
       ].concat(isKids() ? [] : [hubTile('sports', 'Placares e jogos')])));
     } else {
-      page.appendChild(h('div', { cls: 'hubtabs' }, ['home', 'live', 'movie', 'series'].concat(isKids() ? [] : ['sports']).map(function (k) { return hubTab(k); })));
+      page.appendChild(h('div', { cls: 'hubtabs' }, ['home', 'live', 'movie', 'series'].concat(isKids() ? [] : ['anime', 'sports']).map(function (k) { return hubTab(k); })));
     }
     var rows = h('div', { cls: 'hrows' });
     page.appendChild(rows);
@@ -3699,9 +3750,9 @@
   }
 
   /* ranking real da semana (TMDB) cruzado com o catálogo; completa com nota + novidade se faltar */
-  function trendList(section, list) {
+  function trendList(section, list, keepLeg) {
     var sn = seenMap();
-    var noLeg = store.get('verpref', 'dub') !== 'leg';   // 1.75.2: em alta/banner não mostram versão legendada (a menos que a preferência seja legendado)
+    var noLeg = !keepLeg && store.get('verpref', 'dub') !== 'leg';   // animes: legendado é o normal, então não filtra   // 1.75.2: em alta/banner não mostram versão legendada (a menos que a preferência seja legendado)
     list = list.filter(function (it) { return !sn[it.type + ':' + it.id] && !(noLeg && Tmdb.variantInfo(it.name).lang === 'leg'); });
     var key = tmdbKey(), local = trending(list);
     if (!key) { return Promise.resolve(local); }
@@ -4037,7 +4088,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.75.4']
+      ['Versão do app', '1.76.0']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4088,7 +4139,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.75.4)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.76.0)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)

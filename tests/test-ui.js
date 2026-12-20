@@ -149,9 +149,9 @@ Promise.all([listen(api), listen(px), startSync()]).then(function () {
       step('erro de login mantém os dados nos campos');
       inputs[2].value = 'segredo';
       $('.btn.primary').click();
-      return waitFor(function () { return $$('.hubtab').length === 5; }, 'menu inicial');
+      return waitFor(function () { return $$('.hubtab').length === 6; }, 'menu inicial');
     }).then(function () {
-      assert.deepStrictEqual($$('.hubtab').map(function (e) { return e.textContent; }), ['Início', 'TV ao vivo', 'Filmes', 'Séries', 'Esportes']);
+      assert.deepStrictEqual($$('.hubtab').map(function (e) { return e.textContent; }), ['Início', 'TV ao vivo', 'Filmes', 'Séries', 'Animes', 'Esportes']);
       assert.ok($('.hubtab.focus') || $('.herobtns .focus'), 'foco no menu ou no banner');
       w.__pvTest = true;
       w.localStorage.setItem('iptv.tmdbkey', JSON.stringify('k'));   // só dublado: o trailer vem do TMDB
@@ -782,6 +782,7 @@ Promise.all([listen(api), listen(px), startSync()]).then(function () {
       assert.ok($('.login:not(.pair)'), 'Voltar do QR volta ao login');
 
       step('logout volta ao login (sem demonstração, nome Master IPTV) + QR Code');
+      mock.anime = true;
       mock.many = true;   // a partir daqui o catálogo de filmes é grande (testa Filmes por gênero)
       // http x https: o servidor de teste só fala http; digitar https:// deve cair sozinho em http:// e guardar o que funcionou
       $$('.login input')[0].value = base.replace('http://', 'https://');
@@ -827,7 +828,17 @@ Promise.all([listen(api), listen(px), startSync()]).then(function () {
         $('#isheet .isbtn').click();
         assert.ok(!$('#isheet'), 'folha fecha ao escolher');
         mock.many = false;
-        return sleep(2700);   // o aviso de "sair" de um Voltar anterior já venceu
+        go('home');
+        $('[data-sec="anime"]').click();
+        return waitFor(function () { return $$('.animehome .gnrows .hrow').length >= 2; }, 'aba Animes com fileiras').then(function () {
+          var titles = $$('.animehome .hrow-title').map(function (t) { return t.textContent; });
+          assert.ok(titles.indexOf('Animes em alta') >= 0, 'fileira Animes em alta (legendado conta): ' + titles);
+          assert.ok(titles.some(function (t) { return /Legendados/.test(t); }), 'fileira da categoria de animes: ' + titles);
+          assert.ok(!titles.some(function (t) { return /Drama/.test(t); }), 'só categorias de anime');
+          step('Animes: aba própria com em alta e categorias de anime');
+          mock.anime = false;
+          return sleep(2700);
+        });   // o aviso de "sair" de um Voltar anterior já venceu
       }).then(function () {
         // Voltar na Início com 2+ perfis: passa pela seleção de perfis antes do aviso de sair
         w.localStorage.setItem('iptv.profiles', JSON.stringify([{ id: 'p1', name: 'Perfil 1', color: 0 }, { id: 'p2', name: 'Ana', color: 1 }]));

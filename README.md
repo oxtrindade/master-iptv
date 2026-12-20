@@ -528,3 +528,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.75.4
 - **Passar de fileira em fileira mais leve (LG)**: ao pousar num card o app expandia o card, buscava detalhes e já pedia/tocava o trailer na hora (e ainda buscava trailer dos vizinhos). Agora o card só expande depois de ~0,26 s com o foco parado e o trailer do card (e a busca dos vizinhos) só depois de 1 s. A animação continua; passando rápido nada disso dispara. Não consegui medir numa LG real.
+
+## 1.76.0
+- **Aba "Animes"** no menu do topo (Início · TV ao vivo · Filmes · Séries · **Animes** · Esportes). Mostra Continuar assistindo, "Animes em alta" e uma fileira por categoria do provedor que tenha "anime" no nome (séries e filmes; "Ver todos" abre a lista completa da categoria). Legendado conta normalmente aqui. Não aparece no perfil infantil, ignora "animação" e categorias adultas. Se o provedor não tiver categoria com "anime" no nome, a aba avisa isso.
