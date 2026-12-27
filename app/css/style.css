@@ -1302,3 +1302,7 @@ body.portrait #screensaver .ssclock { font-size: 24px; }
 .hlist > .card.wide.pvbig .poster { height: 664px; }
 body.compact .hlist > .card.wide.pvbig, body.compact .hlist > .card.wide.pvbig .poster { width: 640px; }
 body.compact .hlist > .card.wide.pvbig .poster { height: 360px; }
+/* 1.77.1: celular em pé: com trailer o card ocupa quase a largura toda da tela (16:9) */
+body.portrait .hlist > .card.wide.pvbig, body.portrait .hlist > .card.wide.pvbig .poster { width: calc(100vw - 24px); }
+body.portrait .hlist > .card.wide.pvbig .poster { height: calc((100vw - 24px) * .5625); }
+body.portrait .pv .wideov .wideh { font-size: 15px; }

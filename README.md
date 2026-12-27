@@ -534,3 +534,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.77.0
 - **Card da fileira com trailer maior**: quando o trailer começa a tocar no card largo, ele cresce ainda mais (TV: 875 → 1180 px de largura, 664 px de altura; celular em paisagem: 475 → 640 px) e volta ao tamanho normal quando o trailer para. Não consegui ver numa LG real; se ficar grande demais é só dizer.
+
+## 1.77.1
+- **Card com trailer no celular em pé**: o card largo com trailer agora também cresce na vertical (quase a largura toda da tela, 16:9). Antes só crescia na horizontal.
