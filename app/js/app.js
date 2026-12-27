@@ -3258,7 +3258,16 @@
     return { el: f, off: function () { dead = true; clearTimeout(sndT); window.removeEventListener('message', onMsg); if (f.parentNode) { f.parentNode.removeChild(f); } } };
   }
 
+  /* 1.77.0: com o trailer tocando o card largo cresce ainda mais (volta ao tamanho ao parar) */
+  function cardBig(host, on) {
+    var cd = host && host.closest && host.closest('.card');
+    if (cd) {
+      if (on && cd.classList.contains('wide')) { cd.classList.add('pvbig'); setTimeout(function () { if (Wide.el === cd) { wideEnsureVisible(cd); } }, 340); }
+      else { cd.classList.remove('pvbig'); }
+    }
+  }
   function pvStopCard() {
+    cardBig(Prev.host, false);
     clearTimeout(Prev.t); clearTimeout(Prev.stopT); clearInterval(Prev.guard);
     var v = Prev.vid;
     if (Prev.yt) { Prev.yt.off(); Prev.yt = null; if (Prev.host) { Prev.host.classList.remove('pv'); } v = null; }
@@ -3313,7 +3322,7 @@
     if (!el) { return; }
     Wide.el = null;
     var sc = el.parentNode, before = el.offsetWidth;
-    el.classList.remove('wide');
+    el.classList.remove('wide'); el.classList.remove('pvbig');
     var ov = el.querySelector('.wideov'); if (ov) { ov.parentNode.removeChild(ov); }
     var po = el.querySelector('.poster'); if (po) { po.style.backgroundImage = ''; po.classList.remove('wbd'); }
     // o card que encolheu estava à esquerda do novo foco: o conteúdo andou para a esquerda, então acompanha
@@ -3376,7 +3385,7 @@
       if (!id) { PD.bloqueio = 'sem trailer: ' + it.name; return; }
       var tfail = function (why) { TR[(dubOn() ? 'd:' : 'a:') + key] = Promise.resolve(''); PD.falha = 'trailer ' + it.name + ': ' + why; S.pvLast = PD.falha; pvStopCard(); };
       if (S.heroEnd) { S.heroEnd(); }
-      var yt = ytEmbed(host, id, { play: function () { host.classList.add('pv'); S.pvLast = ''; PD.tocando++; }, fail: tfail, end: function () { if (Prev.yt === yt) { pvStopCard(); } } });
+      var yt = ytEmbed(host, id, { play: function () { host.classList.add('pv'); cardBig(host, true); S.pvLast = ''; PD.tocando++; }, fail: tfail, end: function () { if (Prev.yt === yt) { pvStopCard(); } } });
       Prev.yt = yt; Prev.vid = yt.el; Prev.host = host; Prev.tr = null; Prev.nm = it.name;
       Prev.stopT = setTimeout(function () { if (Prev.yt === yt && !host.classList.contains('pv')) { tfail('não iniciou em 12 s'); } }, 12000);
       Prev.guard = setInterval(function () {
@@ -4088,7 +4097,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.76.0']
+      ['Versão do app', '1.77.0']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4139,7 +4148,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.76.0)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.77.0)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)

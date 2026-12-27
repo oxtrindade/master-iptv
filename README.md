@@ -531,3 +531,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.76.0
 - **Aba "Animes"** no menu do topo (Início · TV ao vivo · Filmes · Séries · **Animes** · Esportes). Mostra Continuar assistindo, "Animes em alta" e uma fileira por categoria do provedor que tenha "anime" no nome (séries e filmes; "Ver todos" abre a lista completa da categoria). Legendado conta normalmente aqui. Não aparece no perfil infantil, ignora "animação" e categorias adultas. Se o provedor não tiver categoria com "anime" no nome, a aba avisa isso.
+
+## 1.77.0
+- **Card da fileira com trailer maior**: quando o trailer começa a tocar no card largo, ele cresce ainda mais (TV: 875 → 1180 px de largura, 664 px de altura; celular em paisagem: 475 → 640 px) e volta ao tamanho normal quando o trailer para. Não consegui ver numa LG real; se ficar grande demais é só dizer.

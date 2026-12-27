@@ -1295,3 +1295,10 @@ body.portrait #screensaver .sspo { height: 62%; max-width: 86%; }
 body.portrait #screensaver .sst { font-size: 26px; }
 body.portrait #screensaver .ssm { font-size: 16px; }
 body.portrait #screensaver .ssclock { font-size: 24px; }
+
+/* 1.77.0: card largo com trailer tocando fica ainda maior */
+.hlist > .card .poster { transition: width .3s ease, height .3s ease; }
+.hlist > .card.wide.pvbig, .hlist > .card.wide.pvbig .poster { width: 1180px; }
+.hlist > .card.wide.pvbig .poster { height: 664px; }
+body.compact .hlist > .card.wide.pvbig, body.compact .hlist > .card.wide.pvbig .poster { width: 640px; }
+body.compact .hlist > .card.wide.pvbig .poster { height: 360px; }
