@@ -537,3 +537,6 @@ A varredura de canais (até 160 consultas de programação) trocava o resultado 
 
 ## 1.77.1
 - **Card com trailer no celular em pé**: o card largo com trailer agora também cresce na vertical (quase a largura toda da tela, 16:9). Antes só crescia na horizontal.
+
+## 1.77.2
+- **Card com trailer**: o vídeo agora acompanha o tamanho do card (antes só a janela crescia e o vídeo ficava pequeno no meio, com borda). O player é redimensionado para cobrir o card inteiro depois que ele cresce.

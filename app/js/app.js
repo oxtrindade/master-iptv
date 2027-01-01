@@ -3222,9 +3222,13 @@
     f.setAttribute('allow', 'autoplay; encrypted-media');
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     f.setAttribute('tabindex', '-1');
-    var w = host.offsetWidth || 700, hh = host.offsetHeight || 394, fh = Math.round(w * 9 / 16), fw = w;
-    if (fh < hh) { fh = hh; fw = Math.round(hh * 16 / 9); }
-    f.style.cssText = 'left:50%;top:50%;width:' + fw + 'px;height:' + fh + 'px;margin-left:-' + Math.round(fw / 2) + 'px;margin-top:-' + Math.round(fh / 2) + 'px;border:0';
+    /* 1.77.2: o vídeo cobre o card (16:9 cortado); refaz a conta quando o card cresce com o trailer tocando */
+    function fit() {
+      var w = host.offsetWidth || 700, hh = host.offsetHeight || 394, fh = Math.round(w * 9 / 16), fw = w;
+      if (fh < hh) { fh = hh; fw = Math.round(hh * 16 / 9); }
+      f.style.cssText = 'left:50%;top:50%;width:' + fw + 'px;height:' + fh + 'px;margin-left:-' + Math.round(fw / 2) + 'px;margin-top:-' + Math.round(fh / 2) + 'px;border:0';
+    }
+    fit();
     var direct = 'https://www.youtube.com/embed/' + id + '?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1';
     function cmd(fn, args) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: args || [] }), '*'); } catch (x) {} }
     var last = null, sndT = null, wantSound = !S.pvNoSound;   // som sempre; só volta ao mudo se o aparelho travar o vídeo
@@ -3255,14 +3259,14 @@
       startProxy().then(function (p) { if (!dead) { f.src = 'http://127.0.0.1:' + p.port + '/yt?t=' + p.token + '&id=' + id; } },
         function () { if (!dead) { f.src = direct; } });
     } else { f.src = direct; }
-    return { el: f, off: function () { dead = true; clearTimeout(sndT); window.removeEventListener('message', onMsg); if (f.parentNode) { f.parentNode.removeChild(f); } } };
+    return { el: f, fit: fit, off: function () { dead = true; clearTimeout(sndT); window.removeEventListener('message', onMsg); if (f.parentNode) { f.parentNode.removeChild(f); } } };
   }
 
   /* 1.77.0: com o trailer tocando o card largo cresce ainda mais (volta ao tamanho ao parar) */
   function cardBig(host, on) {
     var cd = host && host.closest && host.closest('.card');
     if (cd) {
-      if (on && cd.classList.contains('wide')) { cd.classList.add('pvbig'); setTimeout(function () { if (Wide.el === cd) { wideEnsureVisible(cd); } }, 340); }
+      if (on && cd.classList.contains('wide')) { cd.classList.add('pvbig'); [120, 340].forEach(function (d) { setTimeout(function () { if (Prev.yt && Prev.yt.fit && cd.classList.contains('pvbig')) { Prev.yt.fit(); } }, d); }); setTimeout(function () { if (Wide.el === cd) { wideEnsureVisible(cd); } }, 340); }
       else { cd.classList.remove('pvbig'); }
     }
   }
@@ -4097,7 +4101,7 @@
       ['Status', info.status || ''],
       ['Validade', info.exp ? info.exp.toLocaleDateString('pt-BR') : '—'],
       ['Conexões simultâneas', info.maxConn || '—'],
-      ['Versão do app', '1.77.1']
+      ['Versão do app', '1.77.2']
     ];
     page.appendChild(sgroup('Conta'));
     rows.forEach(function (r) {
@@ -4148,7 +4152,7 @@
       'Diagnóstico do trailer — foco em filmes/séries: ' + PD.foco + ' · agendadas: ' + PD.agendadas + ' · iniciadas: ' + PD.iniciadas + ' · tocando: ' + PD.tocando + (PD.bloqueio ? ' · bloqueio: ' + PD.bloqueio : ''),
       PD.falha ? 'Última falha: ' + PD.falha : '',
       PD.ultima ? 'Interrompida: ' + PD.ultima : '',
-      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.77.1)'
+      (S.playDiag || store.get('playdiag', '')) ? 'Último erro ao reproduzir: ' + (S.playDiag || store.get('playdiag', '')) : 'Último erro ao reproduzir: nenhum desde a instalação (a versão instalada é a 1.77.2)'
     ].forEach(function (t) { if (t) { page.appendChild(h('div', { cls: 'swd', style: 'margin:-6px 40px 10px 4px;white-space:normal;word-break:break-word;max-width:1500px', text: t })); } });
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
     // (1.66.0: opção escondida; vale o padrão do app / o que já estava salvo)
